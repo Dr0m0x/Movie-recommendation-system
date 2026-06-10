@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Movie Recommendation System API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: movies
+    description: Movie catalog
+  - name: ratings
+    description: User ratings
+  - name: recommendations
+    description: Personalized recommendations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /movies:
+    get:
+      operationId: listMovies
+      tags: [movies]
+      summary: List all movies
+      parameters:
+        - name: genre
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [rating, year, title]
+      responses:
+        "200":
+          description: List of movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /movies/trending:
+    get:
+      operationId: getTrendingMovies
+      tags: [movies]
+      summary: Get trending/top-rated movies
+      responses:
+        "200":
+          description: Trending movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /movies/{id}:
+    get:
+      operationId: getMovie
+      tags: [movies]
+      summary: Get movie by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Movie details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /genres:
+    get:
+      operationId: listGenres
+      tags: [movies]
+      summary: List all genres
+      responses:
+        "200":
+          description: List of genres
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /ratings:
+    get:
+      operationId: getRatings
+      tags: [ratings]
+      summary: Get all user ratings
+      responses:
+        "200":
+          description: All ratings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Rating"
+    post:
+      operationId: rateMovie
+      tags: [ratings]
+      summary: Rate a movie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingInput"
+      responses:
+        "200":
+          description: Rating saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rating"
+
+  /ratings/{movieId}:
+    delete:
+      operationId: deleteRating
+      tags: [ratings]
+      summary: Delete a rating
+      parameters:
+        - name: movieId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Rating deleted
+
+  /recommendations:
+    get:
+      operationId: getRecommendations
+      tags: [recommendations]
+      summary: Get personalized recommendations
+      responses:
+        "200":
+          description: Recommended movies with scores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recommendation"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [ratings]
+      summary: Get user statistics
+      responses:
+        "200":
+          description: User stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserStats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Movie:
+      type: object
+      required: [id, title, genres, year, description, avgRating, totalRatings]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        genres:
+          type: array
+          items:
+            type: string
+        year:
+          type: integer
+        description:
+          type: string
+        avgRating:
+          type: number
+        totalRatings:
+          type: integer
+        userRating:
+          type: ["number", "null"]
+
+    Rating:
+      type: object
+      required: [movieId, rating, movieTitle]
+      properties:
+        movieId:
+          type: integer
+        rating:
+          type: number
+        movieTitle:
+          type: string
+        ratedAt:
+          type: string
+
+    RatingInput:
+      type: object
+      required: [movieId, rating]
+      properties:
+        movieId:
+          type: integer
+        rating:
+          type: number
+
+    Recommendation:
+      type: object
+      required: [movie, score, reason]
+      properties:
+        movie:
+          $ref: "#/components/schemas/Movie"
+        score:
+          type: number
+        reason:
+          type: string
+
+    UserStats:
+      type: object
+      required: [totalRated, avgGiven, favoriteGenre, topRated]
+      properties:
+        totalRated:
+          type: integer
+        avgGiven:
+          type: number
+        favoriteGenre:
+          type: string
+        topRated:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
